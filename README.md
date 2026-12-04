@@ -214,6 +214,51 @@ recent enough.
 
 ---
 
+## WebMCP (tools on the page itself)
+
+The page also offers its tools straight to an AI agent running **in the
+browser**, through [WebMCP](https://webmachinelearning.github.io/webmcp/) (a W3C
+Community Group draft, shipping in Chrome behind a flag or origin trial). There
+is no server and no transport. The agent calls into this tab, so a tool can
+change what you are looking at, and it all works on the static GitHub Pages
+build.
+
+| Tool                   | What it does                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generate_password`    | Sets the length and character sets on screen, as the page's own controls would, then regenerates and updates the URL. Returns the 7 passwords shown, as an array |
+| `list_charset_presets` | Same catalog as the server tool, so an agent can pass preset keys to `generate_password`                                                                         |
+
+Both are registered in [lib/webmcp.ts](lib/webmcp.ts) with
+`document.modelContext.registerTool({ name, description, inputSchema, execute }, { signal })`,
+and unregistered by aborting that signal. Tools return values, not JSON strings:
+Chrome treats a returned string that parses as JSON as already serialized, so
+`"123456"` would reach the agent as a number.
+
+WebMCP also has a declarative form (`<form toolname tooldescription>`, where
+Chrome fills the fields and submits). It isn't used here because the
+Configuration form only covers the four basic sets, not presets or min/max.
+
+### Try it
+
+1. In Chrome, enable `chrome://flags/#enable-webmcp-testing` and relaunch.
+2. Open the app, then **DevTools → Application → WebMCP** to see the tools and
+   run them by hand.
+
+`deno task test:e2e` includes [e2e/webmcp_test.ts](e2e/webmcp_test.ts), which
+plays the agent. It launches headless Chrome with `--enable-features=WebMCP` and
+calls the tools over the DevTools protocol's `WebMCP` domain (`WebMCP.enable`,
+`WebMCP.invokeTool`). It is skipped if Chrome isn't found; set `CHROME_PATH` to
+point at one.
+
+For visitors without the flag, the hosted site needs a
+[WebMCP origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241)
+token for its origin, added as
+`<meta http-equiv="origin-trial" content="TOKEN">` in
+[routes/\_app.tsx](routes/_app.tsx). Without one, the tools register only where
+the flag is on.
+
+---
+
 ## Setup
 
 **Prerequisites:** [Deno](https://deno.com/) v2+

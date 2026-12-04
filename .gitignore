@@ -14,3 +14,11 @@ node_modules/
 
 # Design specs and implementation plans (local only)
 docs/superpowers/
+
+# Agent scratch (local only)
+.playwright-mcp/
+.playwright-profile/
+.impeccable/
+.worktrees/
+.claude/plans/
+.claude/settings.local.json
