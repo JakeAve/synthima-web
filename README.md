@@ -33,6 +33,9 @@ setups.
   `:min` and `:max`
 - Omit `:min` when it's 1 (the default); omit `:max` when there's no upper limit
 - Unknown preset keys are treated as raw character strings
+- Custom characters with counts use `custom:<min>:<max>:<chars>` (leave `<max>`
+  empty for no limit). The characters come last, so they may contain colons:
+  `r=custom:2::!?` means at least two of `!` or `?`
 
 ### Example links
 
@@ -43,6 +46,7 @@ setups.
 | Letters only               | uppercase + lowercase, no numbers or symbols — `/?length=12&r=uppercase&r=lowercase`                  |
 | Numbers-heavy              | at least 4 digits — `/?length=16&r=uppercase&r=lowercase&r=numbers:4&r=special`                       |
 | Constrained symbols        | max 2 special chars — `/?length=16&r=uppercase&r=lowercase&r=numbers&r=special:1:2`                   |
+| Custom with counts         | 1–2 of `!?` — `/?length=16&r=uppercase&r=lowercase&r=custom:1:2:!?`                                   |
 | Greek + numbers            | exotic mix — `/?length=20&r=greek&r=numbers`                                                          |
 | Russian + symbols          | Cyrillic with special chars — `/?length=24&r=russian&r=numbers&r=special`                             |
 
