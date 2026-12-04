@@ -176,12 +176,36 @@ Deno.test("parseRequirements: length=0 does not default to 12", () => {
   assertEquals(length, 0);
 });
 
-Deno.test("serializeRequirements: raw charSet with non-default min emits only charSet (no min)", () => {
+Deno.test("serializeRequirements: custom charSet with counts uses custom:min:max:chars", () => {
   const params = serializeRequirements(
-    [{ charSet: "XYZ", min: 3 }],
+    [{ charSet: "XYZ", min: 3 }, { charSet: "!?", min: 1, max: 2 }],
     10,
   );
-  assertEquals(params.getAll("r"), ["XYZ"]);
+  assertEquals(params.getAll("r"), ["custom:3::XYZ", "custom:1:2:!?"]);
+});
+
+Deno.test("round-trip: custom charSet min/max survive encode→decode", () => {
+  const original = [
+    { charSet: "XYZ", min: 3 },
+    { charSet: "a:b", min: 0, max: 2 },
+    { charSet: "!?", min: 1, max: 4 },
+  ];
+  const params = serializeRequirements(original, 10);
+  assertEquals(parseRequirements(params).requirements, original);
+});
+
+Deno.test("round-trip: custom charSet that itself starts with custom: survives", () => {
+  const original = [{ charSet: "custom:1:2:x", min: 1 }];
+  const params = serializeRequirements(original, 10);
+  assertEquals(params.getAll("r"), ["custom:1::custom:1:2:x"]);
+  assertEquals(parseRequirements(params).requirements, original);
+});
+
+Deno.test("parseRequirements: malformed custom: value is a raw charSet", () => {
+  const { requirements } = parseRequirements(
+    new URLSearchParams("r=custom:3"),
+  );
+  assertEquals(requirements, [{ charSet: "custom:3", min: 1 }]);
 });
 
 Deno.test("parseRequirements: fractional/negative/malformed min and max are ignored", () => {
@@ -192,4 +216,14 @@ Deno.test("parseRequirements: fractional/negative/malformed min and max are igno
     assertEquals(r.min, 1);
     assertEquals("max" in r, false);
   }
+});
+
+Deno.test("round-trip: custom charSet that looks like a preset key stays custom", () => {
+  const original = [{ charSet: "greek", min: 1 }, {
+    charSet: "numbers:3",
+    min: 1,
+  }];
+  const params = serializeRequirements(original, 10);
+  assertEquals(params.getAll("r"), ["custom:1::greek", "custom:1::numbers:3"]);
+  assertEquals(parseRequirements(params).requirements, original);
 });

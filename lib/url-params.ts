@@ -11,6 +11,11 @@ const CHARSET_TO_KEY_MAP = new Map(
   CHAR_SET_PRESETS.map((p) => [p.charSet, p.key]),
 );
 
+// Custom characters with non-default counts: `custom:<min>:<max>:<chars>`.
+// The characters come last so they may themselves contain colons.
+const CUSTOM_PREFIX = "custom:";
+const CUSTOM_RE = /^custom:([^:]*):([^:]*):(.+)$/s;
+
 /** A usable min/max count: a non-negative integer, else undefined. */
 function toCount(text: string | undefined): number | undefined {
   if (text === undefined || text.trim() === "") return undefined;
@@ -30,7 +35,15 @@ export function parseRequirements(
     if (!raw) continue;
     const parts = raw.split(":");
     const preset = PRESET_KEY_MAP.get(parts[0]);
-    if (preset) {
+    const custom = raw.match(CUSTOM_RE);
+    if (custom) {
+      const max = toCount(custom[2]);
+      requirements.push({
+        charSet: custom[3],
+        min: toCount(custom[1]) ?? 1,
+        ...(max !== undefined ? { max } : {}),
+      });
+    } else if (preset) {
       const max = toCount(parts[2]);
       requirements.push({
         charSet: preset.charSet,
@@ -64,8 +77,18 @@ export function serializeRequirements(
         if (max !== undefined) value += `:${max}`;
       }
       params.append("r", value);
-    } else {
+    } else if (
+      (req.min ?? 1) === 1 && req.max === undefined &&
+      // Bare text that parses as something else must take the explicit form.
+      !req.charSet.startsWith(CUSTOM_PREFIX) &&
+      !PRESET_KEY_MAP.has(req.charSet.split(":")[0])
+    ) {
       params.append("r", req.charSet);
+    } else {
+      params.append(
+        "r",
+        `${CUSTOM_PREFIX}${req.min ?? 1}:${req.max ?? ""}:${req.charSet}`,
+      );
     }
   }
 
