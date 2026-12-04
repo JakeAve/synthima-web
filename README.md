@@ -252,10 +252,11 @@ point at one.
 
 For visitors without the flag, the hosted site needs a
 [WebMCP origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241)
-token for its origin, added as
-`<meta http-equiv="origin-trial" content="TOKEN">` in
-[routes/\_app.tsx](routes/_app.tsx). Without one, the tools register only where
-the flag is on.
+token for its origin. Paste it into `WEBMCP_ORIGIN_TRIAL_TOKEN` in
+[prod.env](prod.env); `deno task build:site` loads that file and
+[routes/\_app.tsx](routes/_app.tsx) renders it as
+`<meta http-equiv="origin-trial">`. While it's empty, the tools register only
+where the flag is on.
 
 ---
 
