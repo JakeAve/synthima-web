@@ -97,9 +97,12 @@ export function CharSet(props: Props) {
               props.onDirectEdit?.();
               const text = e.currentTarget.value;
               const arr = [...reqSignal.peek()];
+              // Empty means no limit, not a limit of zero.
               arr[index] = {
                 ...arr[index],
-                max: Math.trunc(Number(text)) || 0,
+                max: text.trim() === ""
+                  ? undefined
+                  : Math.trunc(Number(text)) || 0,
               };
               reqSignal.value = arr;
             }}

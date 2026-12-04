@@ -79,7 +79,9 @@ export function serializeRequirements(
       params.append("r", value);
     } else if (
       (req.min ?? 1) === 1 && req.max === undefined &&
-      !req.charSet.startsWith(CUSTOM_PREFIX)
+      // Bare text that parses as something else must take the explicit form.
+      !req.charSet.startsWith(CUSTOM_PREFIX) &&
+      !PRESET_KEY_MAP.has(req.charSet.split(":")[0])
     ) {
       params.append("r", req.charSet);
     } else {

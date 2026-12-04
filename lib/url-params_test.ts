@@ -217,3 +217,13 @@ Deno.test("parseRequirements: fractional/negative/malformed min and max are igno
     assertEquals("max" in r, false);
   }
 });
+
+Deno.test("round-trip: custom charSet that looks like a preset key stays custom", () => {
+  const original = [{ charSet: "greek", min: 1 }, {
+    charSet: "numbers:3",
+    min: 1,
+  }];
+  const params = serializeRequirements(original, 10);
+  assertEquals(params.getAll("r"), ["custom:1::greek", "custom:1::numbers:3"]);
+  assertEquals(parseRequirements(params).requirements, original);
+});
