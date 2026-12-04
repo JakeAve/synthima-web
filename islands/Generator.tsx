@@ -17,6 +17,7 @@ import {
 import { PresetPicker } from "../components/PresetPicker.tsx";
 import { DEFAULT_LENGTH, MAX_LENGTH } from "../lib/password-core.ts";
 import { parseRequirements, serializeRequirements } from "../lib/url-params.ts";
+import { registerTools } from "../lib/webmcp.ts";
 
 const NUMBER_OF_PASSWORDS = 7;
 
@@ -40,6 +41,13 @@ const BASIC_CHARSET_SET = new Set(
   PRESET_KEYS.map((k) => PRESETS[k].charSet),
 );
 
+function checksFor(reqs: Requirement[]): Record<PresetKey, boolean> {
+  const has = new Set(reqs.map((r) => r.charSet));
+  return Object.fromEntries(
+    PRESET_KEYS.map((k) => [k, has.has(PRESETS[k].charSet)]),
+  ) as Record<PresetKey, boolean>;
+}
+
 interface Props {
   length: number;
   requirements: Requirement[];
@@ -62,29 +70,15 @@ export function Generator(props: Props) {
   const isSimple = requirementsArg.length === 0 ||
     requirementsArg.every((r) => BASIC_CHARSET_SET.has(r.charSet));
 
-  const initialSimpleChecks: Record<PresetKey, boolean> = {
-    uppercase: false,
-    lowercase: false,
-    numbers: false,
-    special: false,
-  };
-  if (requirementsArg.length === 0) {
-    for (const k of PRESET_KEYS) initialSimpleChecks[k] = true;
-  } else if (isSimple) {
-    for (const r of requirementsArg) {
-      for (const k of PRESET_KEYS) {
-        if (PRESETS[k].charSet === r.charSet) initialSimpleChecks[k] = true;
-      }
-    }
-  }
-
-  const isAdvancedMode = signal<boolean>(!isSimple);
-  const isPickerOpen = signal<boolean>(false);
-  const simpleChecks = signal<Record<PresetKey, boolean>>(initialSimpleChecks);
-
   const initReqs = requirementsArg.length > 0
     ? requirementsArg
     : PRESET_KEYS.map((k) => PRESETS[k]);
+
+  const isAdvancedMode = signal<boolean>(!isSimple);
+  const isPickerOpen = signal<boolean>(false);
+  const simpleChecks = signal<Record<PresetKey, boolean>>(
+    isSimple ? checksFor(initReqs) : checksFor([]),
+  );
 
   const requirements = signal<Requirement[]>(initReqs);
   const charLength = signal<number>(lengthArg);
@@ -110,6 +104,21 @@ export function Generator(props: Props) {
       globalThis.history?.replaceState(null, "", "?" + params.toString());
     });
   }, []);
+
+  // Agent-driven changes land here, so the screen and URL always match.
+  function show(length: number, reqs: Requirement[], pws: string[]) {
+    isAdvancedMode.value = !reqs.every((r) => BASIC_CHARSET_SET.has(r.charSet));
+    simpleChecks.value = isAdvancedMode.value ? checksFor([]) : checksFor(reqs);
+    requirements.value = reqs;
+    charLength.value = length;
+    passwords.value = pws;
+  }
+
+  // WebMCP: hand this page's tools to an in-browser agent.
+  useEffect(
+    () => registerTools({ passwordCount: NUMBER_OF_PASSWORDS, show }),
+    [],
+  );
 
   function generate() {
     try {
