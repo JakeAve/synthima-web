@@ -90,7 +90,8 @@ const lengthSchema = {
 };
 
 function requirementsFrom(input: Record<string, unknown>): Requirement[] {
-  return input.requirements
+  // An empty list means the default mix too, so the page and passwords agree.
+  return Array.isArray(input.requirements) && input.requirements.length > 0
     ? resolveRequirements(input.requirements as RequirementInput[])
     : DEFAULT_REQUIREMENTS;
 }

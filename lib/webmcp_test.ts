@@ -29,9 +29,11 @@ Deno.test("generate_password updates the page and returns what it shows", () => 
 Deno.test("generate_password defaults to length 12 and the default mix", () => {
   const { shown, tool } = setup();
   tool("generate_password").execute({});
-  const [length, reqs] = shown[0];
-  assertEquals(length, 12);
-  assertEquals(reqs.length, 4);
+  tool("generate_password").execute({ requirements: [] });
+  for (const [length, reqs] of shown) {
+    assertEquals(length, 12);
+    assertEquals(reqs.length, 4);
+  }
 });
 
 Deno.test("generate_password leaves the page alone on bad input", () => {
